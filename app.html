@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quản Lý Học Phần & Thời Khóa Biểu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FAF7F1;
+    --surface:#FFFFFF;
+    --ink:#21242E;
+    --ink-soft:#5B5F6B;
+    --primary:#2C3E66;
+    --primary-light:#42548A;
+    --done:#2F8F6B;
+    --done-bg:#E6F3EC;
+    --pending:#C97A2B;
+    --pending-bg:#FBEBDA;
+    --danger:#B3432B;
+    --danger-bg:#FBE6E0;
+    --border:#E5DDD0;
+    --radius:14px;
+    --shadow:0 1px 2px rgba(33,36,46,.04), 0 8px 24px -12px rgba(33,36,46,.12);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--ink);
+    font-family:'Inter',system-ui,sans-serif;
+    line-height:1.45;
+    padding:32px 24px 80px;
+  }
+  .wrap{max-width:1180px;margin:0 auto;}
+
+  header.page-head{margin-bottom:28px;}
+  header.page-head h1{
+    font-family:'Fraunces',serif;
+    font-weight:600;
+    font-size:32px;
+    margin:0 0 6px;
+    color:var(--primary);
+    letter-spacing:-0.01em;
+  }
+  header.page-head p{margin:0;color:var(--ink-soft);font-size:14.5px;}
+
+  .stats{display:flex;gap:14px;margin-top:18px;flex-wrap:wrap;}
+  .stat-chip{
+    background:var(--surface);border:1px solid var(--border);border-radius:10px;
+    padding:10px 16px;font-size:13.5px;color:var(--ink-soft);box-shadow:var(--shadow);
+  }
+  .stat-chip b{color:var(--primary);font-family:'IBM Plex Mono',monospace;font-size:14px;}
+
+  .main-grid{display:grid;grid-template-columns:380px 1fr;gap:24px;align-items:start;}
+  @media (max-width:880px){.main-grid{grid-template-columns:1fr;}}
+
+  .card{
+    background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+    box-shadow:var(--shadow);padding:22px;margin-bottom:24px;
+  }
+  .card h2{
+    font-family:'Fraunces',serif;font-weight:600;font-size:19px;margin:0 0 16px;color:var(--primary);
+  }
+
+  label{display:block;font-size:13px;font-weight:600;color:var(--ink-soft);margin:14px 0 6px;}
+  label:first-of-type{margin-top:0;}
+  input[type=text],input[type=number],select{
+    width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:9px;
+    font-family:'Inter',sans-serif;font-size:14px;background:#fff;color:var(--ink);
+    transition:border-color .15s;
+  }
+  input[type=text]:focus,input[type=number]:focus,select:focus{
+    outline:none;border-color:var(--primary-light);box-shadow:0 0 0 3px rgba(66,84,138,.12);
+  }
+  #f-code{text-transform:uppercase;font-family:'IBM Plex Mono',monospace;letter-spacing:.02em;}
+  select:disabled{background:#F4F1EA;color:#A8A39A;cursor:not-allowed;}
+
+  .row-fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .row-check{display:flex;align-items:center;gap:8px;margin-top:16px;}
+  .row-check input{width:17px;height:17px;accent-color:var(--done);cursor:pointer;}
+  .row-check label{margin:0;cursor:pointer;}
+
+  .prereq-box{
+    max-height:160px;overflow-y:auto;border:1px solid var(--border);border-radius:9px;
+    padding:8px 10px;background:#FCFAF6;
+  }
+  .prereq-item{display:flex;align-items:center;gap:8px;padding:5px 2px;font-size:13.5px;}
+  .prereq-item input{accent-color:var(--primary);cursor:pointer;}
+  .prereq-item.disabled{opacity:.4;}
+  .prereq-item .code-tag{font-family:'IBM Plex Mono',monospace;font-weight:600;color:var(--primary);}
+  .prereq-empty{color:var(--ink-soft);font-size:13px;padding:4px 2px;}
+
+  .form-error{
+    background:var(--danger-bg);color:var(--danger);font-size:13px;border-radius:8px;
+    padding:9px 12px;margin-top:14px;display:none;
+  }
+  .form-error.show{display:block;}
+
+  .form-actions{display:flex;gap:10px;margin-top:18px;}
+  button{
+    font-family:'Inter',sans-serif;font-weight:600;font-size:13.5px;border:none;border-radius:9px;
+    padding:10px 18px;cursor:pointer;transition:transform .08s, background .15s;
+  }
+  button:active{transform:scale(.97);}
+  .btn-primary{background:var(--primary);color:#fff;}
+  .btn-primary:hover{background:var(--primary-light);}
+  .btn-ghost{background:transparent;color:var(--ink-soft);border:1px solid var(--border);}
+  .btn-ghost:hover{background:#F4F1EA;}
+  .btn-sm{padding:6px 12px;font-size:12.5px;border-radius:7px;}
+  .btn-danger-sm{background:var(--danger-bg);color:var(--danger);}
+  .btn-danger-sm:hover{background:#F6D6CC;}
+  .btn-confirm-sm{background:var(--danger);color:#fff;}
+  .btn-confirm-sm:hover{background:#962f1c;}
+
+  /* list */
+  table{width:100%;border-collapse:collapse;font-size:13.5px;}
+  thead th{
+    text-align:left;font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;
+    color:var(--ink-soft);font-weight:600;padding:0 10px 10px;border-bottom:1px solid var(--border);
+  }
+  tbody td{padding:12px 10px;border-bottom:1px solid #F0EAE0;vertical-align:top;}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr:hover{background:#FCFAF6;}
+  .code-cell{font-family:'IBM Plex Mono',monospace;font-weight:600;color:var(--primary);white-space:nowrap;}
+  .name-cell{font-weight:500;}
+  .prereq-pills{display:flex;flex-wrap:wrap;gap:5px;margin-top:3px;}
+  .pill{
+    font-family:'IBM Plex Mono',monospace;font-size:11px;background:#F0EAE0;color:var(--ink-soft);
+    border-radius:5px;padding:2px 6px;
+  }
+  .status-pill{
+    display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;
+    border-radius:20px;padding:4px 10px;white-space:nowrap;
+  }
+  .status-pill.done{background:var(--done-bg);color:var(--done);}
+  .status-pill.pending{background:var(--pending-bg);color:var(--pending);}
+  .actions-cell{white-space:nowrap;}
+  .actions-cell button{margin-right:6px;}
+  .empty-state{color:var(--ink-soft);font-size:13.5px;padding:24px 4px;text-align:center;}
+
+  /* tree */
+  .legend{display:flex;gap:18px;flex-wrap:wrap;margin-bottom:16px;font-size:12.5px;color:var(--ink-soft);}
+  .legend span{display:inline-flex;align-items:center;gap:6px;}
+  .legend i{width:11px;height:11px;border-radius:3px;display:inline-block;}
+  .legend i.done{background:var(--done);}
+  .legend i.pending{background:var(--pending);}
+  .tree-scroll{overflow-x:auto;overflow-y:hidden;border:1px solid var(--border);border-radius:10px;background:#FCFAF6;}
+
+  .node-card{
+    width:100%;height:100%;border-radius:10px;border:1px solid var(--border);background:#fff;
+    padding:8px 10px;font-family:'Inter',sans-serif;box-shadow:0 2px 6px rgba(33,36,46,.06);
+    border-left:4px solid var(--pending);
+  }
+  .node-card.is-done{border-left-color:var(--done);}
+  .node-card .nc-code{font-family:'IBM Plex Mono',monospace;font-weight:700;font-size:12px;color:var(--primary);}
+  .node-card .nc-name{
+    font-size:12px;font-weight:500;color:var(--ink);margin-top:2px;line-height:1.25;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  }
+  .node-card .nc-meta{font-size:10.5px;color:var(--ink-soft);margin-top:4px;}
+  .node-card .nc-meta.is-done{color:var(--done);font-weight:600;}
+
+  /* Schedule Styles */
+  .schedule-container {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: #fff;
+  }
+  .schedule-table {
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 800px;
+  }
+  .schedule-table th {
+    background: #FCFAF6;
+    color: var(--primary);
+    text-align: center;
+    padding: 12px 8px;
+    font-weight: 600;
+    border: 1px solid var(--border);
+  }
+  .schedule-table th.time-col {
+    width: 90px;
+    color: var(--ink-soft);
+  }
+  .schedule-table td {
+    border: 1px solid var(--border);
+    padding: 4px;
+    height: 48px;
+    vertical-align: middle;
+    text-align: center;
+  }
+  .schedule-table td.time-cell {
+    background: #FCFAF6;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-soft);
+  }
+  .schedule-item {
+    background: var(--pending-bg);
+    color: var(--pending);
+    border: 1px solid #F5CBA7;
+    border-radius: 6px;
+    padding: 4px 6px;
+    font-size: 11.5px;
+    text-align: left;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .schedule-item.is-done {
+    background: var(--done-bg);
+    color: var(--done);
+    border-color: #A3E4D7;
+  }
+  .schedule-item .sch-code {
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 700;
+    font-size: 11px;
+  }
+  .schedule-item .sch-name {
+    font-weight: 500;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .schedule-item .sch-room {
+    font-size: 10px;
+    opacity: 0.8;
+    margin-top: 2px;
+  }
+  .schedule-conflict {
+    background: var(--danger-bg) !important;
+    color: var(--danger) !important;
+    border-color: #F5B7B1 !important;
+  }
+
+  footer.note{margin-top:28px;font-size:12px;color:var(--ink-soft);}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="page-head">
+    <h1>Quản Lý Học Phần & Thời Khóa Biểu</h1>
+    <p>Thêm, sửa, xóa học phần, theo dõi sơ đồ tiên quyết và tự động lập lịch thời khóa biểu.</p>
+    <div class="stats" id="stats"></div>
+  </header>
+
+  <div class="main-grid">
+    <div class="card">
+      <h2 id="form-title">Thêm học phần mới</h2>
+      <form id="course-form" novalidate>
+        <label for="f-code">Mã học phần</label>
+        <input type="text" id="f-code" placeholder="VD: INT1234" maxlength="20" required>
+
+        <label for="f-name">Tên học phần</label>
+        <input type="text" id="f-name" placeholder="VD: Cấu trúc dữ liệu" required>
+
+        <label for="f-credits">Số tín chỉ</label>
+        <input type="number" id="f-credits" min="0" max="20" step="1" placeholder="VD: 3" required>
+
+        <div class="row-check">
+          <input type="checkbox" id="f-completed">
+          <label for="f-completed">Đã hoàn thành</label>
+        </div>
+
+        <label for="f-grade">Điểm chữ</label>
+        <select id="f-grade" disabled>
+          <option value="">— Chọn điểm —</option>
+          <option>A+</option><option>A</option>
+          <option>B+</option><option>B</option>
+          <option>C+</option><option>C</option>
+          <option>D+</option><option>D</option>
+          <option>F</option>
+        </select>
+
+        <label for="f-day">Lịch học thời khóa biểu</label>
+        <select id="f-day">
+          <option value="">— Không xếp lịch (Học trực tuyến/Đã xong) —</option>
+          <option value="2">Thứ Hai</option>
+          <option value="3">Thứ Ba</option>
+          <option value="4">Thứ Tư</option>
+          <option value="5">Thứ Năm</option>
+          <option value="6">Thứ Sáu</option>
+          <option value="7">Thứ Bảy</option>
+          <option value="8">Chủ Nhật</option>
+        </select>
+
+        <div class="row-fields" style="margin-top: 10px;">
+          <div>
+            <label for="f-start-slot" style="margin-top:0;">Tiết bắt đầu</label>
+            <input type="number" id="f-start-slot" min="1" max="12" placeholder="1 - 12">
+          </div>
+          <div>
+            <label for="f-slots" style="margin-top:0;">Số tiết học</label>
+            <input type="number" id="f-slots" min="1" max="6" placeholder="VD: 3">
+          </div>
+        </div>
+
+        <label for="f-room">Phòng học</label>
+        <input type="text" id="f-room" placeholder="VD: A102, Lab 3">
+
+        <label>Học phần tiên quyết</label>
+        <div class="prereq-box" id="prereq-box"></div>
+
+        <div class="form-error" id="form-error"></div>
+
+        <div class="form-actions">
+          <button type="submit" class="btn-primary" id="btn-save">Thêm học phần</button>
+          <button type="button" class="btn-ghost" id="btn-cancel" style="display:none;">Hủy chỉnh sửa</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Danh sách học phần</h2>
+      <div id="list-wrap">
+        <table id="course-table" style="display:none;">
+          <thead>
+            <tr>
+              <th>Mã</th><th>Tên học phần</th><th>TC</th><th>Lịch học</th><th>Trạng thái</th><th>Tiên quyết</th><th></th>
+            </tr>
+          </thead>
+          <tbody id="course-tbody"></tbody>
+        </table>
+        <div class="empty-state" id="empty-list">Chưa có học phần nào. Hãy thêm học phần đầu tiên ở form bên trái.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Thời khóa biểu tuần</h2>
+    <div class="legend" style="margin-bottom: 12px;">
+      <span><i class="done" style="background:var(--done-bg); border: 1px solid #A3E4D7"></i> Học phần đã hoàn thành</span>
+      <span><i class="pending" style="background:var(--pending-bg); border: 1px solid #F5CBA7"></i> Học phần đang học</span>
+      <span><i class="danger" style="background:var(--danger-bg); border: 1px solid #F5B7B1"></i> Trùng lịch học trùng</span>
+    </div>
+    <div class="schedule-container">
+      <table class="schedule-table">
+        <thead>
+          <tr>
+            <th class="time-col">Tiết / Thứ</th>
+            <th>Thứ 2</th>
+            <th>Thứ 3</th>
+            <th>Thứ 4</th>
+            <th>Thứ 5</th>
+            <th>Thứ 6</th>
+            <th>Thứ 7</th>
+            <th>Chủ Nhật</th>
+          </tr>
+        </thead>
+        <tbody id="schedule-tbody">
+          </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card tree-card">
+    <h2>Sơ đồ học phần tiên quyết</h2>
+    <div class="legend">
+      <span><i class="done"></i> Đã hoàn thành</span>
+      <span><i class="pending"></i> Chưa hoàn thành</span>
+      <span>→ Mũi tên: phải học trước</span>
+    </div>
+    <div class="tree-scroll" id="tree-scroll">
+      <div class="empty-state" id="empty-tree">Chưa có dữ liệu để vẽ sơ đồ.</div>
+    </div>
+  </div>
+
+  <footer class="note">Dữ liệu được lưu tự động và riêng tư cho bạn trong trình duyệt qua IndexedDB.</footer>
+</div>
+
+<script>
+(function(){
+  const DB_NAME = "CourseDB";
+  const STORE_NAME = "courses";
+
+  function openDB() {
+    return new Promise((resolve, reject) => {
+        const request = indexedDB.open(DB_NAME, 1);
+        request.onupgradeneeded = function (e) {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+                db.createObjectStore(STORE_NAME, { keyPath: "code" });
+            }
+        };
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+  }
+
+  let courses = [];
+  let editingCode = null;
+
+  const els = {
+    form: document.getElementById('course-form'),
+    formTitle: document.getElementById('form-title'),
+    code: document.getElementById('f-code'),
+    name: document.getElementById('f-name'),
+    credits: document.getElementById('f-credits'),
+    completed: document.getElementById('f-completed'),
+    grade: document.getElementById('f-grade'),
+    day: document.getElementById('f-day'),
+    startSlot: document.getElementById('f-start-slot'),
+    slots: document.getElementById('f-slots'),
+    room: document.getElementById('f-room'),
+    prereqBox: document.getElementById('prereq-box'),
+    formError: document.getElementById('form-error'),
+    btnSave: document.getElementById('btn-save'),
+    btnCancel: document.getElementById('btn-cancel'),
+    tbody: document.getElementById('course-tbody'),
+    table: document.getElementById('course-table'),
+    emptyList: document.getElementById('empty-list'),
+    treeScroll: document.getElementById('tree-scroll'),
+    emptyTree: document.getElementById('empty-tree'),
+    stats: document.getElementById('stats'),
+    scheduleTbody: document.getElementById('schedule-tbody')
+  };
+
+  // ---------- storage ----------
+  async function loadCourses() {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readonly");
+        const store = tx.objectStore(STORE_NAME);
+        const request = store.getAll();
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+    });
+  }
+
+  async function persist() {
+    const db = await openDB();
+    return new Promise((resolve, reject) => {
+        const tx = db.transaction(STORE_NAME, "readwrite");
+        const store = tx.objectStore(STORE_NAME);
+        store.clear();
+        courses.forEach(course => { store.put(course); });
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => {
+            showError("Không thể lưu dữ liệu. Vui lòng thử lại.");
+            reject(tx.error);
+        };
+    });
+  }
+
+  // ---------- helpers ----------
+  function showError(msg){
+    els.formError.textContent = msg;
+    els.formError.classList.add('show');
+  }
+  function clearError(){
+    els.formError.textContent = '';
+    els.formError.classList.remove('show');
+  }
+
+  function findCourse(code){ return courses.find(c => c.code === code); }
+
+  function dependsOn(startCode, targetCode, visited){
+    visited = visited || new Set();
+    if (startCode === targetCode) return true;
+    if (visited.has(startCode)) return false;
+    visited.add(startCode);
+    const c = findCourse(startCode);
+    if (!c) return false;
+    for (const p of c.prerequisites){
+      if (dependsOn(p, targetCode, visited)) return true;
+    }
+    return false;
+  }
+
+  // ---------- form ----------
+  function resetForm(){
+    editingCode = null;
+    els.form.reset();
+    els.grade.disabled = true;
+    els.formTitle.textContent = 'Thêm học phần mới';
+    els.btnSave.textContent = 'Thêm học phần';
+    els.btnCancel.style.display = 'none';
+    clearError();
+    renderPrereqBox();
+  }
+
+  function renderPrereqBox(){
+    const selfCode = editingCode;
+    const selected = selfCode ? new Set(findCourse(selfCode).prerequisites) : new Set();
+    els.prereqBox.innerHTML = '';
+    const candidates = courses.filter(c => c.code !== selfCode);
+    if (!candidates.length){
+      els.prereqBox.innerHTML = '<div class="prereq-empty">Chưa có học phần khác để chọn làm tiên quyết.</div>';
+      return;
+    }
+    candidates.forEach(c => {
+      const wouldCycle = selfCode ? dependsOn(c.code, selfCode) : false;
+      const item = document.createElement('div');
+      item.className = 'prereq-item' + (wouldCycle ? ' disabled' : '');
+      const id = 'pr-' + c.code;
+      item.innerHTML = `
+        <input type="checkbox" id="${id}" value="${c.code}" ${selected.has(c.code) ? 'checked' : ''} ${wouldCycle ? 'disabled title="Sẽ tạo vòng lặp tiên quyết"' : ''}>
+        <label for="${id}" style="margin:0;font-weight:400;cursor:${wouldCycle?'not-allowed':'pointer'};">
+          <span class="code-tag">${c.code}</span> — ${escapeHtml(c.name)}
+        </label>`;
+      els.prereqBox.appendChild(item);
+    });
+  }
+
+  function getSelectedPrereqs(){
+    return Array.from(els.prereqBox.querySelectorAll('input[type=checkbox]:checked')).map(i => i.value);
+  }
+
+  function startEdit(code){
+    const c = findCourse(code);
+    if (!c) return;
+    editingCode = code;
+    els.code.value = c.code;
+    els.name.value = c.name;
+    els.credits.value = c.credits;
+    els.completed.checked = c.completed;
+    els.grade.disabled = !c.completed;
+    els.grade.value = c.grade || '';
+    
+    // Đổ dữ liệu lịch học cũ lên form
+    els.day.value = c.day || '';
+    els.startSlot.value = c.startSlot || '';
+    els.slots.value = c.slots || '';
+    els.room.value = c.room || '';
+
+    els.formTitle.textContent = 'Sửa học phần: ' + c.code;
+    els.btnSave.textContent = 'Lưu thay đổi';
+    els.btnCancel.style.display = 'inline-block';
+    clearError();
+    renderPrereqBox();
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+
+  els.completed.addEventListener('change', () => {
+    els.grade.disabled = !els.completed.checked;
+    if (!els.completed.checked) els.grade.value = '';
+  });
+
+  els.btnCancel.addEventListener('click', resetForm);
+
+  els.form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    clearError();
+
+    const code = els.code.value.trim().toUpperCase();
+    const name = els.name.value.trim();
+    const credits = parseInt(els.credits.value, 10);
+    const completed = els.completed.checked;
+    const grade = completed ? els.grade.value : null;
+    const prerequisites = getSelectedPrereqs();
+
+    // Thu thập cấu hình TKB
+    const day = els.day.value ? parseInt(els.day.value, 10) : null;
+    const startSlot = els.startSlot.value ? parseInt(els.startSlot.value, 10) : null;
+    const slots = els.slots.value ? parseInt(els.slots.value, 10) : null;
+    const room = els.room.value.trim();
+
+    if (!code || !name || isNaN(credits) || credits < 0){
+      showError('Vui lòng nhập đầy đủ mã học phần, tên học phần và số tín chỉ hợp lệ.');
+      return;
+    }
+    if (completed && !grade){
+      showError('Vui lòng chọn điểm chữ vì học phần đã đánh dấu hoàn thành.');
+      return;
+    }
+    if (day) {
+      if (!startSlot || isNaN(startSlot) || startSlot < 1 || startSlot > 12) {
+        showError('Tiết bắt đầu hợp lệ từ 1 đến 12.');
+        return;
+      }
+      if (!slots || isNaN(slots) || slots < 1 || (startSlot + slots - 1) > 12) {
+        showError('Số tiết học vượt giới hạn trong ngày (Tối đa tiết 12).');
+        return;
+      }
+    }
+    const dup = findCourse(code);
+    if (dup && code !== editingCode){
+      showError('Mã học phần "' + code + '" đã tồn tại. Vui lòng dùng mã khác.');
+      return;
+    }
+    if (prerequisites.includes(code)){
+      showError('Một học phần không thể là tiên quyết của chính nó.');
+      return;
+    }
+
+    if (editingCode){
+      const c = findCourse(editingCode);
+      if (editingCode !== code){
+        courses.forEach(other => {
+          other.prerequisites = other.prerequisites.map(p => p === editingCode ? code : p);
+        });
+      }
+      c.code = code; c.name = name; c.credits = credits;
+      c.completed = completed; c.grade = grade; c.prerequisites = prerequisites;
+      c.day = day; c.startSlot = startSlot; c.slots = slots; c.room = room;
+    } else {
+      courses.push({code, name, credits, completed, grade, prerequisites, day, startSlot, slots, room});
+    }
+
+    await persist();
+    resetForm();
+    renderAll();
+  });
+
+  function requestDelete(code){
+    renderList(code);
+  }
+  async function confirmDelete(code){
+    courses = courses.filter(c => c.code !== code);
+    courses.forEach(c => { c.prerequisites = c.prerequisites.filter(p => p !== code); });
+    if (editingCode === code) resetForm();
+    await persist();
+    renderAll();
+  }
+
+  // ---------- list rendering ----------
+  function renderList(confirmingCode){
+    if (!courses.length){
+      els.table.style.display = 'none';
+      els.emptyList.style.display = 'block';
+      return;
+    }
+    els.table.style.display = 'table';
+    els.emptyList.style.display = 'none';
+    els.tbody.innerHTML = '';
+    const sorted = [...courses].sort((a,b) => a.code.localeCompare(b.code));
+    sorted.forEach(c => {
+      const tr = document.createElement('tr');
+      const prereqHtml = c.prerequisites.length
+        ? `<div class="prereq-pills">${c.prerequisites.map(p => `<span class="pill">${p}</span>`).join('')}</div>`
+        : '<span style="color:var(--ink-soft);font-size:12px;">— Không có —</span>';
+      const statusHtml = c.completed
+        ? `<span class="status-pill done">✓ Hoàn thành · ${c.grade}</span>`
+        : `<span class="status-pill pending">Chưa hoàn thành</span>`;
+      
+      const dayText = c.day === 8 ? "Chủ Nhật" : `Thứ ${c.day}`;
+      const scheduleHtml = c.day 
+        ? `<div style="font-size:12.5px; font-weight:500;">${dayText} (Tiết ${c.startSlot}-${c.startSlot+c.slots-1})</div>
+           <div style="font-size:11px; color:var(--ink-soft);">${c.room ? 'Phòng: '+escapeHtml(c.room) : 'Chưa xếp phòng'}</div>`
+        : `<span style="color:var(--ink-soft);font-size:12px;">— Trực tuyến / Trống —</span>`;
+
+      const actionsHtml = confirmingCode === c.code
+        ? `<span style="font-size:12.5px;color:var(--danger);margin-right:8px;">Xác nhận xóa?</span>
+           <button type="button" class="btn-sm btn-confirm-sm" data-confirm="${c.code}">Có, xóa</button>
+           <button type="button" class="btn-sm btn-ghost" data-cancel-del="${c.code}">Không</button>`
+        : `<button type="button" class="btn-sm btn-ghost" data-edit="${c.code}">Sửa</button>
+           <button type="button" class="btn-sm btn-danger-sm" data-del="${c.code}">Xóa</button>`;
+
+      tr.innerHTML = `
+        <td class="code-cell">${c.code}</td>
+        <td class="name-cell">${escapeHtml(c.name)}</td>
+        <td>${c.credits}</td>
+        <td>${scheduleHtml}</td>
+        <td>${statusHtml}</td>
+        <td>${prereqHtml}</td>
+        <td class="actions-cell">${actionsHtml}</td>`;
+      els.tbody.appendChild(tr);
+    });
+
+    els.tbody.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => startEdit(b.dataset.edit)));
+    els.tbody.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', () => requestDelete(b.dataset.del)));
+    els.tbody.querySelectorAll('[data-confirm]').forEach(b => b.addEventListener('click', () => confirmDelete(b.dataset.confirm)));
+    els.tbody.querySelectorAll('[data-cancel-del]').forEach(b => b.addEventListener('click', () => renderList(null)));
+  }
+
+  // ---------- stats ----------
+  function renderStats(){
+    const total = courses.length;
+    const done = courses.filter(c => c.completed).length;
+    const creditsDone = courses.filter(c => c.completed).reduce((s,c) => s + (c.credits||0), 0);
+    els.stats.innerHTML = `
+      <div class="stat-chip"><b>${total}</b> học phần</div>
+      <div class="stat-chip"><b>${done}</b> đã hoàn thành</div>
+      <div class="stat-chip"><b>${creditsDone}</b> tín chỉ đã tích lũy</div>`;
+  }
+
+  // ---------- schedule rendering ----------
+  function renderSchedule() {
+    els.scheduleTbody.innerHTML = '';
+    
+    // Ma trận lịch học 12 tiết x 7 ngày (Thứ 2 ứng với index 0, Chủ Nhật ứng với index 6)
+    const grid = Array.from({ length: 12 }, () => Array.from({ length: 7 }, () => ([])));
+
+    // Đổ dữ liệu vào ma trận lịch
+    courses.forEach(c => {
+      if (c.day && c.startSlot && c.slots) {
+        const dayIdx = c.day - 2; // Thứ 2 -> 0, ..., CN (8) -> 6
+        for (let i = 0; i < c.slots; i++) {
+          const slotIdx = c.startSlot - 1 + i;
+          if (slotIdx < 12 && dayIdx < 7) {
+            grid[slotIdx][dayIdx].push(c);
+          }
+        }
+      }
+    });
+
+    // Vẽ bảng lịch học
+    for (let slot = 0; slot < 12; slot++) {
+      const tr = document.createElement('tr');
+      
+      // Cột mốc tiết học
+      const tdTime = document.createElement('td');
+      tdTime.className = 'time-cell';
+      tdTime.innerHTML = `<b>Tiết ${slot + 1}</b>`;
+      tr.appendChild(tdTime);
+
+      // Đi qua các ngày từ Thứ 2 đến Chủ nhật
+      for (let day = 0; day < 7; day++) {
+        const td = document.createElement('td');
+        const items = grid[slot][day];
+
+        if (items.length > 0) {
+          if (items.length > 1) {
+            // Trường hợp bị trùng lịch
+            td.innerHTML = `
+              <div class="schedule-item schedule-conflict" title="Trùng lịch giữa các môn học!">
+                <div class="sch-code">Xung Đột</div>
+                <div class="sch-name">${items.map(i => i.code).join(' & ')}</div>
+              </div>`;
+          } else {
+            // Ô chứa một môn duy nhất
+            const c = items[0];
+            const isDoneClass = c.completed ? 'is-done' : '';
+            td.innerHTML = `
+              <div class="schedule-item ${isDoneClass}">
+                <div class="sch-code">${c.code}</div>
+                <div class="sch-name" title="${escapeHtml(c.name)}">${escapeHtml(c.name)}</div>
+                ${c.room ? `<div class="sch-room">📍 ${escapeHtml(c.room)}</div>` : ''}
+              </div>`;
+          }
+        }
+        tr.appendChild(td);
+      }
+      els.scheduleTbody.appendChild(tr);
+    }
+  }
+
+  // ---------- tree diagram ----------
+  function computeLevel(code, memo, visiting){
+    if (memo.has(code)) return memo.get(code);
+    if (visiting.has(code)) return 0;
+    visiting.add(code);
+    const c = findCourse(code);
+    let level = 0;
+    if (c){
+      c.prerequisites.forEach(p => {
+        if (findCourse(p)) level = Math.max(level, computeLevel(p, memo, visiting) + 1);
+      });
+    }
+    visiting.delete(code);
+    memo.set(code, level);
+    return level;
+  }
+
+  function renderTree(){
+    if (!courses.length){
+      els.treeScroll.innerHTML = '<div class="empty-state" id="empty-tree">Chưa có dữ liệu để vẽ sơ đồ.</div>';
+      return;
+    }
+    const memo = new Map();
+    const levels = {};
+    courses.forEach(c => {
+      const lvl = computeLevel(c.code, memo, new Set());
+      (levels[lvl] = levels[lvl] || []).push(c);
+    });
+    const levelKeys = Object.keys(levels).map(Number).sort((a,b)=>a-b);
+    levelKeys.forEach(lvl => levels[lvl].sort((a,b) => a.code.localeCompare(b.code)));
+
+    const nodeW = 168, nodeH = 72, gapX = 36, gapY = 80, padX = 36, padY = 36;
+    const maxRow = Math.max(...levelKeys.map(l => levels[l].length));
+    const svgW = padX*2 + maxRow*nodeW + (maxRow-1)*gapX;
+    const svgH = padY*2 + levelKeys.length*nodeH + (levelKeys.length-1)*gapY;
+
+    const pos = {};
+    levelKeys.forEach((lvl, rowIdx) => {
+      const rowItems = levels[lvl];
+      const rowW = rowItems.length*nodeW + (rowItems.length-1)*gapX;
+      const startX = padX + (svgW - padX*2 - rowW)/2;
+      const y = padY + rowIdx*(nodeH+gapY);
+      rowItems.forEach((c, colIdx) => {
+        const x = startX + colIdx*(nodeW+gapX);
+        pos[c.code] = {x, y};
+      });
+    });
+
+    let edgesSvg = '';
+    courses.forEach(c => {
+      c.prerequisites.forEach(p => {
+        const from = pos[p], to = pos[c.code];
+        if (!from || !to) return;
+        const x1 = from.x + nodeW/2, y1 = from.y + nodeH;
+        const x2 = to.x + nodeW/2, y2 = to.y;
+        const midY = (y1 + y2) / 2;
+        edgesSvg += `<path d="M ${x1} ${y1} C ${x1} ${midY}, ${x2} ${midY}, ${x2} ${y2}"
+          fill="none" stroke="#A9A296" stroke-width="1.6" marker-end="url(#arrow)"/>`;
+      });
+    });
+
+    let nodesSvg = '';
+    courses.forEach(c => {
+      const p = pos[c.code];
+      if (!p) return;
+      const statusClass = c.completed ? 'is-done' : '';
+      const metaText = c.completed ? `${c.credits} TC · Điểm ${c.grade}` : `${c.credits} TC · Chưa học`;
+      nodesSvg += `
+        <foreignObject x="${p.x}" y="${p.y}" width="${nodeW}" height="${nodeH}">
+          <div xmlns="http://www.w3.org/1999/xhtml" class="node-card ${statusClass}">
+            <div class="nc-code">${c.code}</div>
+            <div class="nc-name">${escapeHtml(c.name)}</div>
+            <div class="nc-meta ${statusClass}">${metaText}</div>
+          </div>
+        </foreignObject>`;
+    });
+
+    const svg = `
+      <svg width="${svgW}" height="${svgH}" viewBox="0 0 ${svgW} ${svgH}" xmlns="http://www.w3.org/2000/svg" style="display:block;">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" fill="#A9A296"/>
+          </marker>
+        </defs>
+        ${edgesSvg}
+        ${nodesSvg}
+      </svg>`;
+    els.treeScroll.innerHTML = svg;
+  }
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  }
+
+  function renderAll(){
+    renderList(null);
+    renderStats();
+    renderSchedule();
+    renderTree();
+    if (!els.form.contains(document.activeElement)) renderPrereqBox();
+  }
+
+  // ---------- init ----------
+  (async function init(){
+    els.treeScroll.innerHTML = '<div class="empty-state">Đang tải dữ liệu...</div>';
+    courses = await loadCourses();
+    resetForm();
+    renderAll();
+  })();
+})();
+</script>
+</body>
+</html>
